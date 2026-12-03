@@ -1,7 +1,21 @@
-// 1. VERİ TABANI (LocalStorage)
-let products = JSON.parse(localStorage.getItem('erp_products')) || [];
-let customers = JSON.parse(localStorage.getItem('erp_customers')) || [];
-let orders = JSON.parse(localStorage.getItem('erp_orders')) || [];
+// 1. VERİ DEPOSU (Sunucudan gelecek veriler)
+let products = [];
+let customers = [];
+let orders = [];
+
+// Sayfa açıldığında verileri Sunucudan (Backend) çek
+async function loadFromServer() {
+    try {
+        const response = await fetch('/api/data');
+        const data = await response.json();
+        products = data.products || [];
+        customers = data.customers || [];
+        orders = data.orders || [];
+        updateUI();
+    } catch (error) {
+        console.error("Sunucudan veri çekilirken hata oluştu:", error);
+    }
+}
 
 // 2. MENÜ VE SAYFA GEÇİŞ MANTIĞI (SPA)
 const navLinks = document.querySelectorAll('.nav-link');
@@ -30,8 +44,8 @@ navLinks.forEach(link => {
     });
 });
 
-// İlk açılışta ekranı doldur
-updateUI();
+// İlk açılışta verileri sunucudan yükle
+loadFromServer();
 
 // 3. ÜRÜN EKLEME & SİLME
 document.getElementById('product-form').addEventListener('submit', function(e) {
@@ -99,14 +113,22 @@ document.getElementById('order-form').addEventListener('submit', function(e) {
     this.reset();
 });
 
-function saveAndRefresh() {
-    localStorage.setItem('erp_products', JSON.stringify(products));
-    localStorage.setItem('erp_customers', JSON.stringify(customers));
-    localStorage.setItem('erp_orders', JSON.stringify(orders));
-    updateUI();
+// 6. VERİLERİ SUNUCUYA KAYDET VE EKRANI YENİLE
+async function saveAndRefresh() {
+    updateUI(); // Önce arayüzü anında güncelle
+    
+    try {
+        await fetch('/api/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ products, customers, orders })
+        });
+    } catch (error) {
+        console.error("Sunucuya kaydedilirken hata oluştu:", error);
+    }
 }
 
-// 6. TÜM EKRANLARI GÜNCELLEME
+// 7. TÜM EKRANLARI GÜNCELLEME
 function updateUI() {
     const productList = document.getElementById('product-list');
     const criticalStockList = document.getElementById('critical-stock-list');
@@ -141,43 +163,4 @@ function updateUI() {
         `;
 
         if (isCritical) {
-            criticalStockList.innerHTML += `<tr><td>${p.name}</td><td><strong>${p.stock}</strong> adet</td></tr>`;
-        }
-
-        if (p.stock > 0) {
-            orderProductSelect.innerHTML += `<option value="${p.id}">${p.name} (Stok: ${p.stock} - ${p.price} ₺)</option>`;
-        }
-    });
-
-    // Müşterileri Doldur
-    customers.forEach(c => {
-        customerList.innerHTML += `
-            <tr>
-                <td>${c.name}</td>
-                <td>${c.phone}</td>
-                <td><strong>${c.totalSpent} ₺</strong></td>
-            </tr>
-        `;
-        orderCustomerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
-    });
-
-    // Siparişleri Doldur ve Ciroyu Hesapla
-    let totalRevenue = 0;
-    orders.forEach(o => {
-        totalRevenue += o.totalPrice;
-        orderList.innerHTML += `
-            <tr>
-                <td>${o.customerName}</td>
-                <td>${o.productName}</td>
-                <td>${o.quantity} adet</td>
-                <td><strong>${o.totalPrice} ₺</strong></td>
-            </tr>
-        `;
-    });
-
-    // Özet Kartlar
-    document.getElementById('total-products').textContent = products.length;
-    document.getElementById('total-customers').textContent = customers.length;
-    document.getElementById('total-orders').textContent = orders.length;
-    document.getElementById('total-revenue').textContent = totalRevenue + ' ₺';
-}
+            criticalStockList.innerHTML += `<tr><td>${p.name}</td><td><strong>
