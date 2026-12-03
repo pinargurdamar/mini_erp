@@ -1,9 +1,9 @@
-// 1. VERİ DEPOSU (Sunucudan gelecek veriler)
+// 1. VERİ DEPOSU
 let products = [];
 let customers = [];
 let orders = [];
 
-// Sayfa açıldığında verileri Sunucudan (Backend) çek
+// Sayfa açıldığında verileri Sunucudan çek
 async function loadFromServer() {
     try {
         const response = await fetch('/api/data');
@@ -17,7 +17,7 @@ async function loadFromServer() {
     }
 }
 
-// 2. MENÜ VE SAYFA GEÇİŞ MANTIĞI (SPA)
+// 2. MENÜ VE SAYFA GEÇİŞ MANTIĞI
 const navLinks = document.querySelectorAll('.nav-link');
 const pageSections = document.querySelectorAll('.page-section');
 const pageTitle = document.getElementById('page-title');
@@ -26,14 +26,11 @@ navLinks.forEach(link => {
     link.addEventListener('click', function(e) {
         e.preventDefault();
         
-        // Tüm menü linklerinden 'active' sınıfını kaldır, tıklanana ekle
         navLinks.forEach(l => l.classList.remove('active'));
         this.classList.add('active');
 
-        // Başlığı güncelle
         pageTitle.textContent = this.textContent;
 
-        // İlgili sayfayı göster, diğerlerini gizle
         const targetId = this.getAttribute('data-target');
         pageSections.forEach(section => {
             section.classList.remove('active');
@@ -44,7 +41,7 @@ navLinks.forEach(link => {
     });
 });
 
-// İlk açılışta verileri sunucudan yükle
+// İlk açılışta verileri yükle
 loadFromServer();
 
 // 3. ÜRÜN EKLEME & SİLME
@@ -75,7 +72,7 @@ document.getElementById('customer-form').addEventListener('submit', function(e) 
     this.reset();
 });
 
-// 5. SİPARİŞ OLUŞTURMA (Müşteri + Ürün + Stok İlişkisi)
+// 5. SİPARİŞ OLUŞTURMA
 document.getElementById('order-form').addEventListener('submit', function(e) {
     e.preventDefault();
     const customerId = parseInt(document.getElementById('order-customer').value);
@@ -97,7 +94,6 @@ document.getElementById('order-form').addEventListener('submit', function(e) {
 
     const orderTotal = quantity * product.price;
 
-    // İş Mantığı: Stoktan düş, müşterinin toplam harcamasına ekle
     product.stock -= quantity;
     customer.totalSpent += orderTotal;
 
@@ -115,7 +111,7 @@ document.getElementById('order-form').addEventListener('submit', function(e) {
 
 // 6. VERİLERİ SUNUCUYA KAYDET VE EKRANI YENİLE
 async function saveAndRefresh() {
-    updateUI(); // Önce arayüzü anında güncelle
+    updateUI();
     
     try {
         await fetch('/api/save', {
@@ -137,7 +133,6 @@ function updateUI() {
     const orderProductSelect = document.getElementById('order-product');
     const orderCustomerSelect = document.getElementById('order-customer');
 
-    // Temizlik
     productList.innerHTML = '';
     criticalStockList.innerHTML = '';
     customerList.innerHTML = '';
@@ -145,7 +140,6 @@ function updateUI() {
     orderProductSelect.innerHTML = '<option value="">Ürün Seçiniz...</option>';
     orderCustomerSelect.innerHTML = '<option value="">Müşteri Seçiniz...</option>';
 
-    // Ürünleri ve Kritik Stokları Doldur
     products.forEach(p => {
         const isCritical = p.stock < 5;
         const badge = isCritical 
@@ -163,4 +157,40 @@ function updateUI() {
         `;
 
         if (isCritical) {
-            criticalStockList.innerHTML += `<tr><td>${p.name}</td><td><strong>
+            criticalStockList.innerHTML += `<tr><td>${p.name}</td><td><strong>${p.stock}</strong> adet</td></tr>`;
+        }
+
+        if (p.stock > 0) {
+            orderProductSelect.innerHTML += `<option value="${p.id}">${p.name} (Stok: ${p.stock} - ${p.price} ₺)</option>`;
+        }
+    });
+
+    customers.forEach(c => {
+        customerList.innerHTML += `
+            <tr>
+                <td>${c.name}</td>
+                <td>${c.phone}</td>
+                <td><strong>${c.totalSpent} ₺</strong></td>
+            </tr>
+        `;
+        orderCustomerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+    });
+
+    let totalRevenue = 0;
+    orders.forEach(o => {
+        totalRevenue += o.totalPrice;
+        orderList.innerHTML += `
+            <tr>
+                <td>${o.customerName}</td>
+                <td>${o.productName}</td>
+                <td>${o.quantity} adet</td>
+                <td><strong>${o.totalPrice} ₺</strong></td>
+            </tr>
+        `;
+    });
+
+    document.getElementById('total-products').textContent = products.length;
+    document.getElementById('total-customers').textContent = customers.length;
+    document.getElementById('total-orders').textContent = orders.length;
+    document.getElementById('total-revenue').textContent = totalRevenue + ' ₺';
+}

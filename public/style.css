@@ -23,76 +23,27 @@ body {
     text-align: center;
 }
 
-.panel {
-    background: white;
-    padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-    margin-top: 25px;
-}
-
-.panel h2 {
-    margin-bottom: 15px;
-    font-size: 18px;
-    color: #2c3e50;
-}
-
-form {
-    display: flex;
-    gap: 10px;
-}
-
-form input, form button {
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    font-size: 14px;
-}
-
-form input {
-    flex: 1;
-}
-
-form button {
-    background-color: #27ae60;
-    color: white;
-    border: none;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-form button:hover {
-    background-color: #219150;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th, td {
-    text-align: left;
-    padding: 12px;
-    border-bottom: 1px solid #eee;
-}
-
-th {
-    background-color: #f8f9fa;
-    color: #2c3e50;
-}
-
 .sidebar ul {
     list-style: none;
 }
 
 .sidebar ul li {
-    margin: 15px 0;
+    margin: 10px 0;
 }
 
 .sidebar ul li a {
+    display: block;
     color: #ecf0f1;
     text-decoration: none;
     font-size: 16px;
+    padding: 10px 15px;
+    border-radius: 5px;
+    transition: background 0.2s;
+}
+
+.sidebar ul li a:hover, .sidebar ul li a.active {
+    background-color: #34495e;
+    font-weight: bold;
 }
 
 .main-content {
@@ -102,6 +53,15 @@ th {
 
 header {
     margin-bottom: 30px;
+}
+
+/* SAYFA GEÇİŞ KURALI (Kritik Kısım) */
+.page-section {
+    display: none;
+}
+
+.page-section.active {
+    display: block;
 }
 
 .cards {
@@ -124,13 +84,47 @@ header {
     color: #2c3e50;
 }
 
-form select {
+.panel {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-top: 25px;
+}
+
+.panel h2 {
+    margin-bottom: 15px;
+    font-size: 18px;
+    color: #2c3e50;
+}
+
+form {
+    display: flex;
+    gap: 10px;
+}
+
+form input, form select, form button {
     padding: 10px;
     border: 1px solid #ddd;
     border-radius: 5px;
     font-size: 14px;
+}
+
+form input, form select {
     flex: 1;
     background-color: white;
+}
+
+form button {
+    background-color: #27ae60;
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+form button:hover {
+    background-color: #219150;
 }
 
 .btn-order {
@@ -139,6 +133,36 @@ form select {
 
 .btn-order:hover {
     background-color: #1f6391;
+}
+
+.btn-delete {
+    background-color: #e74c3c;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.btn-delete:hover {
+    background-color: #c0392b;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background-color: #f8f9fa;
+    color: #2c3e50;
 }
 
 .badge-ok {
@@ -157,41 +181,4 @@ form select {
     border-radius: 4px;
     font-size: 12px;
     font-weight: bold;
-}
-
-/* Menü aktif görünümü */
-.sidebar ul li a {
-    display: block;
-    padding: 10px 15px;
-    border-radius: 5px;
-    transition: background 0.2s;
-}
-
-.sidebar ul li a:hover, .sidebar ul li a.active {
-    background-color: #34495e;
-    font-weight: bold;
-}
-
-/* Sayfa geçiş sistemi: Sadece 'active' olan bölüm görünür */
-.page-section {
-    display: none;
-}
-
-.page-section.active {
-    display: block;
-}
-
-/* Silme butonu */
-.btn-delete {
-    background-color: #e74c3c;
-    color: white;
-    border: none;
-    padding: 5px 10px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 12px;
-}
-
-.btn-delete:hover {
-    background-color: #c0392b;
 }
