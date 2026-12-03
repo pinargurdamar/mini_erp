@@ -9,87 +9,139 @@
     <div class="sidebar">
         <h2>Mini ERP</h2>
         <ul>
-            <li><a href="#">Ana Sayfa</a></li>
-            <li><a href="#">Ürünler & Stok</a></li>
-            <li><a href="#">Siparişler</a></li>
+            <li><a href="#" class="nav-link active" data-target="dashboard-section">Ana Sayfa (Özet)</a></li>
+            <li><a href="#" class="nav-link" data-target="products-section">Ürünler & Stok</a></li>
+            <li><a href="#" class="nav-link" data-target="customers-section">Müşteriler (Cari)</a></li>
+            <li><a href="#" class="nav-link" data-target="orders-section">Siparişler & Satış</a></li>
         </ul>
     </div>
 
     <div class="main-content">
         <header>
-            <h1>Hoş Geldin, Yönetici</h1>
+            <h1 id="page-title">Ana Sayfa (Özet)</h1>
         </header>
 
-        <div class="cards">
-            <div class="card">
-                <h3>Toplam Ürün Çeşidi</h3>
-                <p id="total-products">0</p>
+        <!-- 1. SAYFA: DASHBOARD (ÖZET) -->
+        <section id="dashboard-section" class="page-section active">
+            <div class="cards">
+                <div class="card">
+                    <h3>Toplam Ürün Çeşidi</h3>
+                    <p id="total-products">0</p>
+                </div>
+                <div class="card">
+                    <h3>Kayıtlı Müşteri</h3>
+                    <p id="total-customers">0</p>
+                </div>
+                <div class="card">
+                    <h3>Toplam Sipariş</h3>
+                    <p id="total-orders">0</p>
+                </div>
+                <div class="card">
+                    <h3>Toplam Ciro</h3>
+                    <p id="total-revenue">0 ₺</p>
+                </div>
             </div>
-            <div class="card">
-                <h3>Toplam Sipariş</h3>
-                <p id="total-orders">0</p>
+
+            <div class="panel">
+                <h2>Kritik Stok Uyarıları (5 Adet Altı)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ürün Adı</th>
+                            <th>Kalan Stok</th>
+                        </tr>
+                    </thead>
+                    <tbody id="critical-stock-list"></tbody>
+                </table>
             </div>
-            <div class="card">
-                <h3>Toplam Ciro</h3>
-                <p id="total-revenue">0 ₺</p>
+        </section>
+
+        <!-- 2. SAYFA: ÜRÜNLER & STOK -->
+        <section id="products-section" class="page-section">
+            <div class="panel">
+                <h2>Yeni Ürün Ekle</h2>
+                <form id="product-form">
+                    <input type="text" id="product-name" placeholder="Ürün Adı (Örn: Monitör)" required>
+                    <input type="number" id="product-stock" placeholder="Stok Adedi" min="1" required>
+                    <input type="number" id="product-price" placeholder="Satış Fiyatı (₺)" min="1" required>
+                    <button type="submit">Ürünü Ekle</button>
+                </form>
             </div>
-        </div>
 
-        <!-- YENİ ÜRÜN EKLEME -->
-        <div class="panel">
-            <h2>1. Yeni Ürün Ekle</h2>
-            <form id="product-form">
-                <input type="text" id="product-name" placeholder="Ürün Adı (Örn: Laptop)" required>
-                <input type="number" id="product-stock" placeholder="Stok Adedi" min="1" required>
-                <input type="number" id="product-price" placeholder="Satış Fiyatı (₺)" min="1" required>
-                <button type="submit">Ürünü Ekle</button>
-            </form>
-        </div>
+            <div class="panel">
+                <h2>Güncel Stok Listesi</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ürün Adı</th>
+                            <th>Stok Adedi</th>
+                            <th>Birim Fiyat</th>
+                            <th>Durum</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-list"></tbody>
+                </table>
+            </div>
+        </section>
 
-        <!-- YENİ SİPARİŞ OLUŞTURMA -->
-        <div class="panel">
-            <h2>2. Yeni Sipariş Oluştur (Satış Yap)</h2>
-            <form id="order-form">
-                <input type="text" id="customer-name" placeholder="Müşteri Adı (Örn: ABC Teknoloji)" required>
-                <select id="order-product" required>
-                    <option value="">Ürün Seçiniz...</option>
-                </select>
-                <input type="number" id="order-quantity" placeholder="Adet" min="1" required>
-                <button type="submit" class="btn-order">Siparişi Onayla</button>
-            </form>
-        </div>
+        <!-- 3. SAYFA: MÜŞTERİLER (CARİ) -->
+        <section id="customers-section" class="page-section">
+            <div class="panel">
+                <h2>Yeni Müşteri Kaydet</h2>
+                <form id="customer-form">
+                    <input type="text" id="customer-name" placeholder="Firma / Müşteri Adı" required>
+                    <input type="text" id="customer-phone" placeholder="Telefon (Örn: 0555...)" required>
+                    <button type="submit">Müşteri Ekle</button>
+                </form>
+            </div>
 
-        <!-- STOK LİSTESİ -->
-        <div class="panel">
-            <h2>Güncel Stok Listesi</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Ürün Adı</th>
-                        <th>Stok Adedi</th>
-                        <th>Birim Fiyat</th>
-                        <th>Durum</th>
-                    </tr>
-                </thead>
-                <tbody id="product-list"></tbody>
-            </table>
-        </div>
+            <div class="panel">
+                <h2>Müşteri Listesi</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Müşteri / Firma Adı</th>
+                            <th>Telefon</th>
+                            <th>Toplam Harcama</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customer-list"></tbody>
+                </table>
+            </div>
+        </section>
 
-        <!-- SİPARİŞ GEÇMİŞİ -->
-        <div class="panel">
-            <h2>Sipariş Geçmişi</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Müşteri</th>
-                        <th>Ürün</th>
-                        <th>Adet</th>
-                        <th>Toplam Tutar</th>
-                    </tr>
-                </thead>
-                <tbody id="order-list"></tbody>
-            </table>
-        </div>
+        <!-- 4. SAYFA: SİPARİŞLER -->
+        <section id="orders-section" class="page-section">
+            <div class="panel">
+                <h2>Yeni Sipariş Oluştur</h2>
+                <form id="order-form">
+                    <select id="order-customer" required>
+                        <option value="">Müşteri Seçiniz...</option>
+                    </select>
+                    <select id="order-product" required>
+                        <option value="">Ürün Seçiniz...</option>
+                    </select>
+                    <input type="number" id="order-quantity" placeholder="Adet" min="1" required>
+                    <button type="submit" class="btn-order">Siparişi Onayla</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>Sipariş Geçmişi</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Müşteri</th>
+                            <th>Ürün</th>
+                            <th>Adet</th>
+                            <th>Toplam Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="order-list"></tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
     <script src="app.js"></script>
