@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Mini ERP Sistemi</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="sidebar">
+        <h2>Mini ERP</h2>
+        <ul>
+            <li><a href="#">Ana Sayfa</a></li>
+            <li><a href="#">Ürünler & Stok</a></li>
+            <li><a href="#">Siparişler</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        <header>
+            <h1>Hoş Geldin, Yönetici</h1>
+        </header>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Toplam Ürün Çeşidi</h3>
+                <p id="total-products">0</p>
+            </div>
+            <div class="card">
+                <h3>Toplam Sipariş</h3>
+                <p id="total-orders">0</p>
+            </div>
+            <div class="card">
+                <h3>Toplam Ciro</h3>
+                <p id="total-revenue">0 ₺</p>
+            </div>
+        </div>
+
+        <!-- YENİ ÜRÜN EKLEME -->
+        <div class="panel">
+            <h2>1. Yeni Ürün Ekle</h2>
+            <form id="product-form">
+                <input type="text" id="product-name" placeholder="Ürün Adı (Örn: Laptop)" required>
+                <input type="number" id="product-stock" placeholder="Stok Adedi" min="1" required>
+                <input type="number" id="product-price" placeholder="Satış Fiyatı (₺)" min="1" required>
+                <button type="submit">Ürünü Ekle</button>
+            </form>
+        </div>
+
+        <!-- YENİ SİPARİŞ OLUŞTURMA -->
+        <div class="panel">
+            <h2>2. Yeni Sipariş Oluştur (Satış Yap)</h2>
+            <form id="order-form">
+                <input type="text" id="customer-name" placeholder="Müşteri Adı (Örn: ABC Teknoloji)" required>
+                <select id="order-product" required>
+                    <option value="">Ürün Seçiniz...</option>
+                </select>
+                <input type="number" id="order-quantity" placeholder="Adet" min="1" required>
+                <button type="submit" class="btn-order">Siparişi Onayla</button>
+            </form>
+        </div>
+
+        <!-- STOK LİSTESİ -->
+        <div class="panel">
+            <h2>Güncel Stok Listesi</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Ürün Adı</th>
+                        <th>Stok Adedi</th>
+                        <th>Birim Fiyat</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody id="product-list"></tbody>
+            </table>
+        </div>
+
+        <!-- SİPARİŞ GEÇMİŞİ -->
+        <div class="panel">
+            <h2>Sipariş Geçmişi</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Müşteri</th>
+                        <th>Ürün</th>
+                        <th>Adet</th>
+                        <th>Toplam Tutar</th>
+                    </tr>
+                </thead>
+                <tbody id="order-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
