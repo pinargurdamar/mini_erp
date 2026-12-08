@@ -1,5 +1,39 @@
 {
-  "products": [],
-  "customers": [],
-  "orders": []
+  "products": [
+    {
+      "id": 1796329316322,
+      "name": "Kitap",
+      "stock": 30,
+      "price": 60
+    },
+    {
+      "id": 1796329330082,
+      "name": "Çay",
+      "stock": 11,
+      "price": 20
+    }
+  ],
+  "customers": [
+    {
+      "id": 1796329410669,
+      "name": "Pınar",
+      "phone": "532",
+      "totalSpent": 4200
+    },
+    {
+      "id": 1796329417305,
+      "name": "Duru",
+      "phone": "33333",
+      "totalSpent": 0
+    }
+  ],
+  "orders": [
+    {
+      "id": 1796329426694,
+      "customerName": "Pınar",
+      "productName": "Kitap",
+      "quantity": 70,
+      "totalPrice": 4200
+    }
+  ]
 }

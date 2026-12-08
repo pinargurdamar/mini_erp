@@ -1,41 +1,57 @@
 const express = require('express');
-const fs = require('fs'); // Dosya okuma/yazma modülü (Geçici veritabanımız)
+const fs = require('fs');
 const path = require('path');
 
 const app = express();
 const PORT = 3000;
 
-// Gelen JSON verilerini okuyabilmek için gerekli ayar
 app.use(express.json());
-
-// 'public' klasöründeki HTML, CSS ve JS dosyalarını tarayıcıya sun
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Verileri tutacağımız JSON dosyasının yolu
 const DATA_FILE = path.join(__dirname, 'database.json');
 
-// Eğer database.json henüz yoksa boş bir tane oluştur
 if (!fs.existsSync(DATA_FILE)) {
     const initialData = { products: [], customers: [], orders: [] };
     fs.writeFileSync(DATA_FILE, JSON.stringify(initialData, null, 2));
 }
 
-// --- API UÇ NOKTALARI (ENDPOINTS) ---
+// Örnek Kullanıcı Listesi (İleride veritabanına taşınabilir)
+const USERS = [
+    { username: 'admin', password: '1234', fullName: 'Pınar (Yönetici)', role: 'Admin' },
+    { username: 'personel', password: '1234', fullName: 'Satış Personeli', role: 'Staff' }
+];
 
-// 1. Tüm ERP verilerini Frontend'e gönder (GET İsteği)
+// --- API UÇ NOKTALARI ---
+
+// 1. Kullanıcı Giriş Kontrolü (Login)
+app.post('/api/login', (req, res) => {
+    const { username, password } = req.body;
+    const foundUser = USERS.find(u => u.username === username && u.password === password);
+
+    if (foundUser) {
+        // Güvenlik için şifreyi geri göndermiyoruz
+        res.json({
+            success: true,
+            user: { username: foundUser.username, fullName: foundUser.fullName, role: foundUser.role }
+        });
+    } else {
+        res.status(401).json({ success: false, message: 'Geçersiz kullanıcı bilgileri' });
+    }
+});
+
+// 2. Verileri Getir
 app.get('/api/data', (req, res) => {
     const data = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     res.json(data);
 });
 
-// 2. Frontend'den gelen güncel verileri sunucuya kaydet (POST İsteği)
+// 3. Verileri Kaydet
 app.post('/api/save', (req, res) => {
     const updatedData = req.body;
     fs.writeFileSync(DATA_FILE, JSON.stringify(updatedData, null, 2));
-    res.json({ success: true, message: 'Veriler sunucuya kaydedildi!' });
+    res.json({ success: true });
 });
 
-// Sunucuyu başlat
 app.listen(PORT, () => {
     console.log(`Sunucu calisiyor! Tarayicidan acmak icin: http://localhost:${PORT}`);
 });

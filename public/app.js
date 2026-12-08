@@ -1,3 +1,23 @@
+// OTURUM KONTROLÜ: Giriş yapılmamışsa login sayfasına at
+const currentUser = JSON.parse(localStorage.getItem('erp_user'));
+if (!currentUser) {
+    window.location.href = '/login.html';
+}
+
+// Başlığa giriş yapan kullanıcının adını yaz ve Çıkış butonunu aktif et
+window.addEventListener('DOMContentLoaded', () => {
+    const headerTitle = document.querySelector('header h1');
+    if (currentUser) {
+        headerTitle.insertAdjacentHTML('afterend', `<p style="color:#7f8c8d; font-size:14px; margin-top:5px;">Aktif Kullanıcı: <strong>${currentUser.fullName}</strong> (${currentUser.role})</p>`);
+    }
+
+    document.getElementById('logout-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        localStorage.removeItem('erp_user');
+        window.location.href = '/login.html';
+    });
+});
+
 // 1. VERİ DEPOSU
 let products = [];
 let customers = [];
