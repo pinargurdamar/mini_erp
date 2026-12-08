@@ -182,3 +182,37 @@ th {
     font-size: 12px;
     font-weight: bold;
 }
+
+/* Panel başlığı ve arama kutusunu yan yana hizalar */
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.panel-header h2 {
+    margin-bottom: 0;
+}
+
+.search-input {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    width: 250px;
+    font-size: 14px;
+}
+
+.btn-print {
+    background-color: #8e44ad;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.btn-print:hover {
+    background-color: #732d91;
+}

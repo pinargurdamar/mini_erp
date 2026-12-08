@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- SOL MENÜ -->
     <div class="sidebar">
         <h2>Mini ERP</h2>
         <ul>
@@ -17,6 +18,7 @@
         </ul>
     </div>
 
+    <!-- ANA İÇERİK ALANI -->
     <div class="main-content">
         <header>
             <h1 id="page-title">Ana Sayfa (Özet)</h1>
@@ -59,8 +61,9 @@
 
         <!-- 2. SAYFA: ÜRÜNLER & STOK -->
         <section id="products-section" class="page-section">
-            <div class="panel">
-                <h2>Yeni Ürün Ekle</h2>
+            <!-- 'admin-only' sınıfı: Satış personeli giriş yaptığında bu formu gizleyeceğiz -->
+            <div class="panel admin-only">
+                <h2>Yeni Ürün Ekle (Sadece Yönetici)</h2>
                 <form id="product-form">
                     <input type="text" id="product-name" placeholder="Ürün Adı (Örn: Monitör)" required>
                     <input type="number" id="product-stock" placeholder="Stok Adedi" min="1" required>
@@ -70,7 +73,11 @@
             </div>
 
             <div class="panel">
-                <h2>Güncel Stok Listesi</h2>
+                <div class="panel-header">
+                    <h2>Güncel Stok Listesi</h2>
+                    <!-- CANLI ARAMA KUTUSU -->
+                    <input type="text" id="search-product" class="search-input" placeholder="Ürün adına göre ara...">
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -98,7 +105,11 @@
             </div>
 
             <div class="panel">
-                <h2>Müşteri Listesi</h2>
+                <div class="panel-header">
+                    <h2>Müşteri Listesi</h2>
+                    <!-- CANLI ARAMA KUTUSU -->
+                    <input type="text" id="search-customer" class="search-input" placeholder="Müşteri adı veya telefon ara...">
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -133,10 +144,12 @@
                 <table>
                     <thead>
                         <tr>
+                            <th>Sipariş No</th>
                             <th>Müşteri</th>
                             <th>Ürün</th>
                             <th>Adet</th>
                             <th>Toplam Tutar</th>
+                            <th>Belge</th>
                         </tr>
                     </thead>
                     <tbody id="order-list"></tbody>
