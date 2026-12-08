@@ -2,51 +2,93 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>Mini ERP Sistemi</title>
+    <title>PSG - Yönetim Paneli</title>
+    <!-- Modern ve okunaklı 'Inter' yazı tipini Google Fonts üzerinden yüklüyoruz -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- SOL MENÜ -->
+    <!-- SOL MENÜ (Koyu Gece Laciverti) -->
     <div class="sidebar">
-        <h2>Mini ERP</h2>
+        
+        <!-- EN SOL ÜST: PINAR GÜRDAMAR ÖZEL PSG LOGOSU -->
+        <div class="brand-logo" style="justify-content: center; padding-bottom: 22px;">
+            <svg width="165" height="54" viewBox="0 0 180 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Dış Kalkan / Arma Çerçevesi -->
+                <circle cx="30" cy="30" r="26" fill="url(#psg_grad)" stroke="#D4AF37" stroke-width="2"/>
+                <circle cx="30" cy="30" r="21" stroke="rgba(255,255,255,0.25)" stroke-width="1" stroke-dasharray="3 2"/>
+                
+                <!-- Merkezdeki Geometrik Eyfel & P-G Kesişimi -->
+                <path d="M30 10L20 45H25L27.5 35H32.5L35 45H40L30 10Z" fill="#DA291C"/>
+                <!-- Eyfel Orta Kemeri (Altın Vurgu) -->
+                <path d="M23 32H37" stroke="#D4AF37" stroke-width="2.2" stroke-linecap="round"/>
+                <circle cx="30" cy="23" r="2" fill="#FFFFFF"/>
+
+                <!-- Sağ Tarafta Özel Tipografik 'PSG' İmzası -->
+                <text x="68" y="38" fill="#FFFFFF" font-family="'Inter', sans-serif" font-weight="800" font-size="28" letter-spacing="3">PSG</text>
+                <!-- Altında İnce Kırmızı-Altın İmza Çizgisi -->
+                <rect x="69" y="44" width="34" height="3" rx="1.5" fill="#DA291C"/>
+                <rect x="106" y="44" width="14" height="3" rx="1.5" fill="#D4AF37"/>
+
+                <!-- Arka Plan Gradyan Tanımı -->
+                <defs>
+                    <linearGradient id="psg_grad" x1="4" y1="4" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#004170"/>
+                        <stop offset="1" stop-color="#0F172A"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+
+        <!-- MENÜ LİNKLERİ (data-target ile aşağıdaki section id'leri eşleşir) -->
         <ul>
-            <li><a href="#" class="nav-link active" data-target="dashboard-section">Ana Sayfa (Özet)</a></li>
-            <li><a href="#" class="nav-link" data-target="products-section">Ürünler & Stok</a></li>
-            <li><a href="#" class="nav-link" data-target="customers-section">Müşteriler (Cari)</a></li>
-            <li><a href="#" class="nav-link" data-target="orders-section">Siparişler & Satış</a></li>
-            <li><a href="#" id="logout-btn" style="color: #e74c3c; margin-top: 30px;">Çıkış Yap</a></li>
+            <li><a href="#" class="nav-link active" data-target="dashboard-section">📊 Ana Sayfa (Özet)</a></li>
+            <li><a href="#" class="nav-link" data-target="products-section">📦 Ürünler & Stok</a></li>
+            <li><a href="#" class="nav-link" data-target="customers-section">👥 Müşteriler (Cari)</a></li>
+            <li><a href="#" class="nav-link" data-target="orders-section">🛒 Siparişler & Satış</a></li>
         </ul>
+
+        <!-- EN ALTTA ÇIKIŞ BUTONU -->
+        <div class="sidebar-footer">
+            <a href="#" id="logout-btn" class="logout-link">🚪 Çıkış Yap</a>
+        </div>
     </div>
 
     <!-- ANA İÇERİK ALANI -->
     <div class="main-content">
         <header>
-            <h1 id="page-title">Ana Sayfa (Özet)</h1>
+            <div>
+                <h1 id="page-title">Ana Sayfa (Özet)</h1>
+            </div>
         </header>
 
         <!-- 1. SAYFA: DASHBOARD (ÖZET) -->
         <section id="dashboard-section" class="page-section active">
+            <!-- RENKLİ İSTATİSTİK KARTLARI -->
             <div class="cards">
                 <div class="card">
                     <h3>Toplam Ürün Çeşidi</h3>
-                    <p id="total-products">0</p>
+                    <p id="total-products" class="stat-pink">0</p>
                 </div>
                 <div class="card">
                     <h3>Kayıtlı Müşteri</h3>
-                    <p id="total-customers">0</p>
+                    <p id="total-customers" class="stat-orange">0</p>
                 </div>
                 <div class="card">
                     <h3>Toplam Sipariş</h3>
-                    <p id="total-orders">0</p>
+                    <p id="total-orders" class="stat-green">0</p>
                 </div>
                 <div class="card">
                     <h3>Toplam Ciro</h3>
-                    <p id="total-revenue">0 ₺</p>
+                    <p id="total-revenue" class="stat-blue">0 ₺</p>
                 </div>
             </div>
 
+            <!-- KRİTİK STOK UYARI TABLOSU -->
             <div class="panel">
-                <h2>Kritik Stok Uyarıları (5 Adet Altı)</h2>
+                <div class="panel-header">
+                    <h2>⚠️ Kritik Stok Uyarıları (5 Adet Altı)</h2>
+                </div>
                 <table>
                     <thead>
                         <tr>
@@ -61,14 +103,14 @@
 
         <!-- 2. SAYFA: ÜRÜNLER & STOK -->
         <section id="products-section" class="page-section">
-            <!-- 'admin-only' sınıfı: Satış personeli giriş yaptığında bu formu gizleyeceğiz -->
+            <!-- 'admin-only' sınıfı: Satış personeli giriş yaptığında app.js bu formu gizler -->
             <div class="panel admin-only">
                 <h2>Yeni Ürün Ekle (Sadece Yönetici)</h2>
                 <form id="product-form">
                     <input type="text" id="product-name" placeholder="Ürün Adı (Örn: Monitör)" required>
                     <input type="number" id="product-stock" placeholder="Stok Adedi" min="1" required>
                     <input type="number" id="product-price" placeholder="Satış Fiyatı (₺)" min="1" required>
-                    <button type="submit">Ürünü Ekle</button>
+                    <button type="submit" class="btn-primary">Ürünü Ekle</button>
                 </form>
             </div>
 
@@ -76,7 +118,7 @@
                 <div class="panel-header">
                     <h2>Güncel Stok Listesi</h2>
                     <!-- CANLI ARAMA KUTUSU -->
-                    <input type="text" id="search-product" class="search-input" placeholder="Ürün adına göre ara...">
+                    <input type="text" id="search-product" class="search-input" placeholder="🔍 Ürün adına göre ara...">
                 </div>
                 <table>
                     <thead>
@@ -100,7 +142,7 @@
                 <form id="customer-form">
                     <input type="text" id="customer-name" placeholder="Firma / Müşteri Adı" required>
                     <input type="text" id="customer-phone" placeholder="Telefon (Örn: 0555...)" required>
-                    <button type="submit">Müşteri Ekle</button>
+                    <button type="submit" class="btn-primary">Müşteri Ekle</button>
                 </form>
             </div>
 
@@ -108,7 +150,7 @@
                 <div class="panel-header">
                     <h2>Müşteri Listesi</h2>
                     <!-- CANLI ARAMA KUTUSU -->
-                    <input type="text" id="search-customer" class="search-input" placeholder="Müşteri adı veya telefon ara...">
+                    <input type="text" id="search-customer" class="search-input" placeholder="🔍 Müşteri adı veya telefon ara...">
                 </div>
                 <table>
                     <thead>
