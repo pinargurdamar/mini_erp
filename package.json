@@ -20,6 +20,10 @@
   },
   "homepage": "https://github.com/pinargurdamar/mini_erp#readme",
   "dependencies": {
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "sqlite3": "^6.0.1"
+  },
+  "allowScripts": {
+    "sqlite3@6.0.1": true
   }
 }
