@@ -3,7 +3,6 @@
 // =========================================================================
 const currentUser = JSON.parse(localStorage.getItem('erp_user'));
 
-// Kullanıcı giriş yapmamışsa ana sayfayı göstermeden giriş ekranına at
 if (!currentUser) {
     window.location.href = '/login.html';
 }
@@ -13,7 +12,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (currentUser) {
         headerTitle.insertAdjacentHTML('afterend', `<p style="color:#94a3b8; font-size:14px; margin-top:5px;">Aktif Kullanıcı: <strong>${currentUser.fullName}</strong> (Yetki: ${currentUser.role})</p>`);
 
-        // ROL BAZLI YETKİLENDİRME: Admin değilse yeni ürün ekleme kutusunu gizle
+        // ROL BAZLI YETKİLENDİRME: Admin değilse 'admin-only' olan menü ve formları gizle
         if (currentUser.role !== 'Admin') {
             document.querySelectorAll('.admin-only').forEach(el => {
                 el.style.display = 'none';
@@ -21,7 +20,6 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Çıkış Yap butonu
     document.getElementById('logout-btn').addEventListener('click', (e) => {
         e.preventDefault();
         localStorage.removeItem('erp_user');
@@ -35,6 +33,7 @@ window.addEventListener('DOMContentLoaded', () => {
 let products = [];
 let customers = [];
 let orders = [];
+let users = []; // Veritabanından gelecek sistem kullanıcıları
 
 async function loadFromServer() {
     try {
@@ -44,6 +43,7 @@ async function loadFromServer() {
         products = data.products || [];
         customers = data.customers || [];
         orders = data.orders || [];
+        users = data.users || [];
         
         updateUI();
     } catch (error) {
@@ -81,15 +81,15 @@ navLinks.forEach(link => {
 loadFromServer();
 
 // =========================================================================
-// 4. CANLI ARAMA / FİLTRELEME OLAYLARI
+// 4. CANLI ARAMA OLAYLARI
 // =========================================================================
 document.getElementById('search-product').addEventListener('input', () => updateUI());
 document.getElementById('search-customer').addEventListener('input', () => updateUI());
 
 // =========================================================================
-// 5. ÜRÜN, MÜŞTERİ VE SİPARİŞ İŞLEMLERİ (CRUD)
+// 5. ÜRÜN, MÜŞTERİ, SİPARİŞ VE PERSONEL İŞLEMLERİ (CRUD)
 // =========================================================================
-// YENİ ÜRÜN EKLEME (POST)
+// ÜRÜN EKLEME
 document.getElementById('product-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const name = document.getElementById('product-name').value;
@@ -106,17 +106,14 @@ document.getElementById('product-form').addEventListener('submit', async functio
     await loadFromServer();
 });
 
-// ÜRÜN SİLME (DELETE)
+// ÜRÜN SİLME
 async function deleteProduct(id) {
     if (!confirm("Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?")) return;
-
     await fetch(`/api/products/${id}`, { method: 'DELETE' });
     await loadFromServer();
 }
 
-// =========================================================================
-// ÜRÜN STOK EKLEME VE FİYAT GÜNCELLEME (MODAL + HTTP PUT)
-// =========================================================================
+// ÜRÜN STOK & FİYAT GÜNCELLEME (MODAL)
 function openEditModal(id) {
     const product = products.find(p => p.id === id);
     if (!product) return;
@@ -125,7 +122,6 @@ function openEditModal(id) {
     document.getElementById('edit-product-id').value = product.id;
     document.getElementById('edit-added-stock').value = 0;
     document.getElementById('edit-new-price').value = product.price;
-
     document.getElementById('edit-modal').style.display = 'flex';
 }
 
@@ -135,7 +131,6 @@ function closeEditModal() {
 
 document.getElementById('edit-product-form').addEventListener('submit', async function(e) {
     e.preventDefault();
-
     const id = document.getElementById('edit-product-id').value;
     const addedStock = parseInt(document.getElementById('edit-added-stock').value);
     const newPrice = parseFloat(document.getElementById('edit-new-price').value);
@@ -150,7 +145,7 @@ document.getElementById('edit-product-form').addEventListener('submit', async fu
     await loadFromServer();
 });
 
-// YENİ MÜŞTERİ EKLEME (POST)
+// MÜŞTERİ EKLEME
 document.getElementById('customer-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const name = document.getElementById('customer-name').value;
@@ -166,7 +161,7 @@ document.getElementById('customer-form').addEventListener('submit', async functi
     await loadFromServer();
 });
 
-// SİPARİŞ OLUŞTURMA (POST)
+// SİPARİŞ OLUŞTURMA
 document.getElementById('order-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const customerId = parseInt(document.getElementById('order-customer').value);
@@ -180,7 +175,6 @@ document.getElementById('order-form').addEventListener('submit', async function(
     });
 
     const result = await response.json();
-
     if (!response.ok) {
         alert(result.error || "Sipariş oluşturulamadı!");
         return;
@@ -190,6 +184,43 @@ document.getElementById('order-form').addEventListener('submit', async function(
     await loadFromServer();
 });
 
+// YENİ PERSONEL / KULLANICI EKLEME
+document.getElementById('user-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const fullName = document.getElementById('user-fullname').value;
+    const username = document.getElementById('user-username').value;
+    const password = document.getElementById('user-password').value;
+    const role = document.getElementById('user-role').value;
+
+    const response = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fullName, username, password, role })
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+        alert(result.error || "Kullanıcı oluşturulamadı!");
+        return;
+    }
+
+    this.reset();
+    await loadFromServer();
+});
+
+// KULLANICI SİLME
+async function deleteUser(id) {
+    // Yöneticinin yanlışlıkla kendi aktif hesabını silmesini engelliyoruz!
+    if (currentUser && currentUser.id === id) {
+        alert("Kendi aktif yönetici hesabınızı silemezsiniz!");
+        return;
+    }
+    if (!confirm("Bu personel hesabını silmek istediğinize emin misiniz?")) return;
+
+    await fetch(`/api/users/${id}`, { method: 'DELETE' });
+    await loadFromServer();
+}
+
 // =========================================================================
 // 6. YAZDIRILABİLİR FATURA OLUŞTURMA
 // =========================================================================
@@ -198,7 +229,6 @@ function printInvoice(orderId) {
     if (!order) return;
 
     const invoiceWindow = window.open('', '_blank', 'width=600,height=550');
-    
     invoiceWindow.document.write(`
         <html>
         <head>
@@ -248,13 +278,14 @@ function printInvoice(orderId) {
 }
 
 // =========================================================================
-// 7. TÜM EKRANI VE FİLTRELERİ GÜNCELLEME
+// 7. TÜM EKRANI GÜNCELLEME
 // =========================================================================
 function updateUI() {
     const productList = document.getElementById('product-list');
     const criticalStockList = document.getElementById('critical-stock-list');
     const customerList = document.getElementById('customer-list');
     const orderList = document.getElementById('order-list');
+    const userList = document.getElementById('user-list');
     const orderProductSelect = document.getElementById('order-product');
     const orderCustomerSelect = document.getElementById('order-customer');
 
@@ -265,24 +296,21 @@ function updateUI() {
     criticalStockList.innerHTML = '';
     customerList.innerHTML = '';
     orderList.innerHTML = '';
+    if (userList) userList.innerHTML = '';
     orderProductSelect.innerHTML = '<option value="">Ürün Seçiniz...</option>';
     orderCustomerSelect.innerHTML = '<option value="">Müşteri Seçiniz...</option>';
 
-    // A. ÜRÜNLERİ LİSTELE VE FİLTRELE
+    // A. ÜRÜNLER
     products.forEach(p => {
         const isCritical = p.stock < 5;
-        const badge = isCritical 
-            ? '<span class="badge-low">Kritik Stok</span>' 
-            : '<span class="badge-ok">Stokta Var</span>';
+        const badge = isCritical ? '<span class="badge-low">Kritik Stok</span>' : '<span class="badge-ok">Stokta Var</span>';
 
         if (isCritical) {
             criticalStockList.innerHTML += `<tr><td>${p.name}</td><td><strong>${p.stock}</strong> adet</td></tr>`;
         }
-
         if (p.stock > 0) {
             orderProductSelect.innerHTML += `<option value="${p.id}">${p.name} (Stok: ${p.stock} - ${p.price} ₺)</option>`;
         }
-
         if (p.name.toLowerCase().includes(productQuery)) {
             const actionButtonsHtml = (currentUser && currentUser.role === 'Admin')
                 ? `<button class="btn-edit" onclick="openEditModal(${p.id})">+ Stok / Fiyat</button>
@@ -301,10 +329,9 @@ function updateUI() {
         }
     });
 
-    // B. MÜŞTERİLERİ LİSTELE VE FİLTRELE
+    // B. MÜŞTERİLER
     customers.forEach(c => {
         orderCustomerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
-
         if (c.name.toLowerCase().includes(customerQuery) || c.phone.includes(customerQuery)) {
             customerList.innerHTML += `
                 <tr>
@@ -316,7 +343,7 @@ function updateUI() {
         }
     });
 
-    // C. SİPARİŞLERİ LİSTELE VE CİROYU HESAPLA
+    // C. SİPARİŞLER
     let totalRevenue = 0;
     orders.forEach(o => {
         totalRevenue += o.totalPrice;
@@ -332,7 +359,25 @@ function updateUI() {
         `;
     });
 
-    // D. ÖZET KARTLARI GÜNCELLE
+    // D. PERSONEL / KULLANICI LİSTESİ (Sadece Admin sekmesinde görünür)
+    if (userList) {
+        users.forEach(u => {
+            const roleBadge = u.role === 'Admin'
+                ? '<span class="badge-low">Admin (Yönetici)</span>'
+                : '<span class="badge-ok">Staff (Personel)</span>';
+
+            userList.innerHTML += `
+                <tr>
+                    <td>${u.fullName}</td>
+                    <td><strong>${u.username}</strong></td>
+                    <td>${roleBadge}</td>
+                    <td><button class="btn-delete" onclick="deleteUser(${u.id})">Sil</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    // E. ÖZET KARTLARI
     document.getElementById('total-products').textContent = products.length;
     document.getElementById('total-customers').textContent = customers.length;
     document.getElementById('total-orders').textContent = orders.length;

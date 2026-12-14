@@ -1,29 +1,55 @@
-// Gerekli kütüphaneleri projemize dahil ediyoruz
+// Gerekli yerleşik ve harici modülleri projeye dahil ediyoruz
 const express = require('express');
-const sqlite3 = require('./.gitignore/node_modules/node_modules/sqlite3/lib/sqlite3').verbose(); // SQLite veritabanı motoru (.verbose() hata ayıklamayı kolaylaştırır)
+const sqlite3 = require('sqlite3').verbose();
+const crypto = require('crypto'); // Node.js'in yerleşik şifreleme (hashing) kütüphanesi
 const path = require('path');
 
 const app = express();
 const PORT = 3000;
 
-// Gelen isteklerdeki JSON verilerini okuyabilmek için ara yazılım (Middleware)
 app.use(express.json());
-// 'public' klasöründeki HTML, CSS ve JS dosyalarını dış dünyaya açıyoruz
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 1. VERİTABANI BAĞLANTISI VE TABLO OLUŞTURMA
-// 'erp.db' adında bir veritabanı dosyasına bağlanıyoruz (yoksa otomatik oluşturulur)
+// =========================================================================
+// ŞİFRE HASHLEME YARDIMCI FONKSİYONU (SHA-256)
+// =========================================================================
+// Düz metin olarak gelen şifreyi (Örn: '1234') geri döndürülemez 64 karakterlik
+// karmaşık bir özete (hash) dönüştürür. Veritabanı çalınsa bile gerçek şifre okunamaz.
+function hashPassword(password) {
+    return crypto.createHash('sha256').update(password).digest('hex');
+}
+
+// =========================================================================
+// 1. VERİTABANI BAĞLANTISI VE TABLOLAR
+// =========================================================================
 const db = new sqlite3.Database('./erp.db', (err) => {
-    if (err) {
-        console.error('Veritabanı bağlantı hatası:', err.message);
-    } else {
-        console.log('SQLite veritabanına (erp.db) başarıyla bağlanıldı.');
-    }
+    if (err) console.error('Veritabanı bağlantı hatası:', err.message);
+    else console.log('SQLite veritabanına (erp.db) başarıyla bağlanıldı.');
 });
 
-// db.serialize: İçindeki SQL komutlarının sırayla (biri bitmeden diğerine geçmeden) çalışmasını garanti eder
 db.serialize(() => {
-    // ÜRÜNLER TABLOSU (id otomatik artan benzersiz anahtardır - PRIMARY KEY)
+    // KULLANICILAR TABLOSU (Artık kullanıcılar da veritabanında kalıcı tutulacak!)
+    db.run(`CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        fullName TEXT NOT NULL,
+        role TEXT NOT NULL
+    )`);
+
+    // İLK KURULUM KONTROLÜ: Eğer users tablosu tamamen boşsa varsayılan
+    // Admin ve Personeli ekle
+    db.get('SELECT COUNT(*) AS count FROM users', (err, row) => {
+        if (row && row.count === 0) {
+            const insertUser = 'INSERT INTO users (username, password, fullName, role) VALUES (?, ?, ?, ?)';
+            // Dikkat: Şifreleri düz metin değil, hashPassword() ile şifreleyerek kaydediyoruz!
+            db.run(insertUser, ['admin', hashPassword('1234'), 'Pınar Gürdamar', 'Admin']);
+            db.run(insertUser, ['personel', hashPassword('1234'), 'Satış Personeli', 'Staff']);
+            console.log('Varsayılan kullanıcılar şifrelenerek veritabanına eklendi.');
+        }
+    });
+
+    // ÜRÜNLER TABLOSU
     db.run(`CREATE TABLE IF NOT EXISTS products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
@@ -31,7 +57,7 @@ db.serialize(() => {
         price REAL NOT NULL
     )`);
 
-    // MÜŞTERİLER TABLOSU (totalSpent varsayılan olarak 0 başlar)
+    // MÜŞTERİLER TABLOSU
     db.run(`CREATE TABLE IF NOT EXISTS customers (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
@@ -49,32 +75,29 @@ db.serialize(() => {
     )`);
 });
 
-// Örnek Kullanıcı Listesi (Giriş kontrolü için)
-const USERS = [
-    { username: 'admin', password: '1234', fullName: 'Pınar (Yönetici)', role: 'Admin' },
-    { username: 'personel', password: '1234', fullName: 'Satış Personeli', role: 'Staff' }
-];
+// =========================================================================
+// 2. API UÇ NOKTALARI (ENDPOINTS)
+// =========================================================================
 
-// --- API UÇ NOKTALARI (ENDPOINTS) ---
-
-// 1. KULLANICI GİRİŞİ (LOGIN)
+// A. KULLANICI GİRİŞ KONTROLÜ (LOGIN - SQL SORGUSU İLE)
 app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
-    const foundUser = USERS.find(u => u.username === username && u.password === password);
+    // Kullanıcının girdiği şifreyi de aynı algoritmayla hashleyip veritabanındakiyle karşılaştırıyoruz
+    const hashed = hashPassword(password);
 
-    if (foundUser) {
-        res.json({
-            success: true,
-            user: { username: foundUser.username, fullName: foundUser.fullName, role: foundUser.role }
-        });
-    } else {
-        res.status(401).json({ success: false, message: 'Geçersiz kullanıcı bilgileri' });
-    }
+    db.get('SELECT id, username, fullName, role FROM users WHERE username = ? AND password = ?', [username, hashed], (err, user) => {
+        if (err) return res.status(500).json({ success: false, message: 'Sunucu hatası' });
+
+        if (user) {
+            res.json({ success: true, user });
+        } else {
+            res.status(401).json({ success: false, message: 'Geçersiz kullanıcı bilgileri' });
+        }
+    });
 });
 
-// 2. TÜM VERİLERİ GETİR (SELECT SORGULARI)
+// B. TÜM VERİLERİ GETİR (ÜRÜNLER, MÜŞTERİLER, SİPARİŞLER VE KULLANICILAR)
 app.get('/api/data', (req, res) => {
-    // db.all: Tablodaki tüm satırları bir dizi (array) olarak getirir
     db.all('SELECT * FROM products', [], (err, products) => {
         if (err) return res.status(500).json({ error: err.message });
 
@@ -84,73 +107,90 @@ app.get('/api/data', (req, res) => {
             db.all('SELECT * FROM orders', [], (err, orders) => {
                 if (err) return res.status(500).json({ error: err.message });
 
-                // 3 tablodan gelen verileri tek bir JSON paketinde Frontend'e gönderiyoruz
-                res.json({ products, customers, orders });
+                // Güvenlik kuralı: Kullanıcıları çekerken 'password' sütununu ASLA çekmiyoruz!
+                db.all('SELECT id, username, fullName, role FROM users', [], (err, users) => {
+                    if (err) return res.status(500).json({ error: err.message });
+
+                    res.json({ products, customers, orders, users });
+                });
             });
         });
     });
 });
 
-// 3. YENİ ÜRÜN EKLE (INSERT SORGUSU)
-app.post('/api/products', (req, res) => {
-    const { name, stock, price } = req.body;
-    // Soru işaretleri (?) SQL Injection saldırılarını önlemek için kullanılan güvenli parametrelerdir
-    const sql = 'INSERT INTO products (name, stock, price) VALUES (?, ?, ?)';
-    
-    // function(err) kullanıyoruz çünkü 'this.lastID' ile veritabanının verdiği yeni ID'ye erişeceğiz
-    db.run(sql, [name, stock, price], function(err) {
-        if (err) return res.status(500).json({ error: err.message });
-        res.json({ id: this.lastID, name, stock, price });
+// C. YENİ PERSONEL / KULLANICI EKLEME API'Sİ
+app.post('/api/users', (req, res) => {
+    const { username, password, fullName, role } = req.body;
+    const hashed = hashPassword(password); // Şifreyi hashle
+
+    const sql = 'INSERT INTO users (username, password, fullName, role) VALUES (?, ?, ?, ?)';
+    db.run(sql, [username, hashed, fullName, role], function(err) {
+        if (err) {
+            // Eğer aynı kullanıcı adı zaten varsa SQLite UNIQUE hatası verir
+            return res.status(400).json({ error: 'Bu kullanıcı adı zaten kullanılıyor!' });
+        }
+        res.json({ success: true, id: this.lastID });
     });
 });
 
-// 4. ÜRÜN SİL (DELETE SORGUSU)
-// ':id' URL üzerinden dinamik olarak gelen ürün numarasıdır (Örn: /api/products/5)
-app.delete('/api/products/:id', (req, res) => {
+// D. KULLANICI SİLME API'Sİ
+app.delete('/api/users/:id', (req, res) => {
     const id = req.params.id;
-    db.run('DELETE FROM products WHERE id = ?', [id], function(err) {
+    db.run('DELETE FROM users WHERE id = ?', [id], function(err) {
         if (err) return res.status(500).json({ error: err.message });
         res.json({ success: true });
     });
 });
 
-// 5. YENİ MÜŞTERİ EKLE (INSERT SORGUSU)
-app.post('/api/customers', (req, res) => {
-    const { name, phone } = req.body;
-    const sql = 'INSERT INTO customers (name, phone, totalSpent) VALUES (?, ?, 0)';
-    
-    db.run(sql, [name, phone], function(err) {
+// E. ÜRÜN EKLEME, GÜNCELLEME VE SİLME API'LERİ
+app.post('/api/products', (req, res) => {
+    const { name, stock, price } = req.body;
+    db.run('INSERT INTO products (name, stock, price) VALUES (?, ?, ?)', [name, stock, price], function(err) {
         if (err) return res.status(500).json({ error: err.message });
-        res.json({ id: this.lastID, name, phone, totalSpent: 0 });
+        res.json({ id: this.lastID });
     });
 });
 
-// 6. SİPARİŞ OLUŞTUR VE İLİŞKİLİ TABLOLARI GÜNCELLE (ERP İŞ MANTIĞI)
+app.put('/api/products/:id', (req, res) => {
+    const { addedStock, newPrice } = req.body;
+    db.run('UPDATE products SET stock = stock + ?, price = ? WHERE id = ?', [addedStock, newPrice, req.params.id], function(err) {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true });
+    });
+});
+
+app.delete('/api/products/:id', (req, res) => {
+    db.run('DELETE FROM products WHERE id = ?', [req.params.id], function(err) {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ success: true });
+    });
+});
+
+// F. MÜŞTERİ EKLEME API'Sİ
+app.post('/api/customers', (req, res) => {
+    const { name, phone } = req.body;
+    db.run('INSERT INTO customers (name, phone, totalSpent) VALUES (?, ?, 0)', [name, phone], function(err) {
+        if (err) return res.status(500).json({ error: err.message });
+        res.json({ id: this.lastID });
+    });
+});
+
+// G. SİPARİŞ OLUŞTURMA VE İLİŞKİLİ TABLOLARI GÜNCELLEME
 app.post('/api/orders', (req, res) => {
     const { customerId, productId, quantity } = req.body;
 
-    // Önce veritabanından ilgili ürünü buluyoruz (db.get tek bir satır getirir)
     db.get('SELECT * FROM products WHERE id = ?', [productId], (err, product) => {
         if (err || !product) return res.status(404).json({ error: 'Ürün bulunamadı!' });
+        if (quantity > product.stock) return res.status(400).json({ error: `Yetersiz stok! Mevcut stok: ${product.stock}` });
 
-        // Stok kontrolü
-        if (quantity > product.stock) {
-            return res.status(400).json({ error: `Yetersiz stok! Mevcut stok: ${product.stock}` });
-        }
-
-        // Sonra ilgili müşteriyi buluyoruz
         db.get('SELECT * FROM customers WHERE id = ?', [customerId], (err, customer) => {
             if (err || !customer) return res.status(404).json({ error: 'Müşteri bulunamadı!' });
 
             const orderTotal = quantity * product.price;
 
-            // A. Ürün stoğunu azalt (UPDATE SORGUSU)
             db.run('UPDATE products SET stock = stock - ? WHERE id = ?', [quantity, productId]);
-
-            // B. Müşterinin toplam harcamasını artır (UPDATE SORGUSU)
             db.run('UPDATE customers SET totalSpent = totalSpent + ? WHERE id = ?', [orderTotal, customerId]);
 
-            // C. Yeni siparişi orders tablosuna kaydet (INSERT SORGUSU)
             const orderSql = 'INSERT INTO orders (customerName, productName, quantity, totalPrice) VALUES (?, ?, ?, ?)';
             db.run(orderSql, [customer.name, product.name, quantity, orderTotal], function(err) {
                 if (err) return res.status(500).json({ error: err.message });
@@ -160,29 +200,6 @@ app.post('/api/orders', (req, res) => {
     });
 });
 
-
-// 7. MEVCUT ÜRÜNE STOK EKLEME VEYA FİYAT GÜNCELLEME (HTTP PUT METODU)
-// ':id' kısmı URL'den gelen ürün kimliğidir (Örn: /api/products/3)
-app.put('/api/products/:id', (req, res) => {
-    const productId = req.params.id; // URL'deki ürün ID'sini yakalıyoruz
-    const { addedStock, newPrice } = req.body; // Tarayıcıdan gönderilen eklenecek stok ve yeni fiyat bilgisi
-
-    // SQL UPDATE sorgusu:
-    // 'stock = stock + ?' mevcut stoğun üzerine yeni gelen adedi ekler.
-    // 'price = ?' birim fiyatı yeni girilen değerle değiştirir.
-    // 'WHERE id = ?' SADECE bu ID'ye sahip ürünün güncellenmesini sağlar (Bunu unutursak tüm ürünler güncellenir!)
-    const sql = 'UPDATE products SET stock = stock + ?, price = ? WHERE id = ?';
-
-    db.run(sql, [addedStock, newPrice, productId], function(err) {
-        if (err) {
-            return res.status(500).json({ error: err.message });
-        }
-        // this.changes: Veritabanında kaç satırın etkilendiğini gösterir (1 ise başarılıdır)
-        res.json({ success: true, updatedRows: this.changes });
-    });
-});
-
-// Sunucuyu başlat
 app.listen(PORT, () => {
     console.log(`Sunucu çalışıyor! Tarayıcıdan açmak için: http://localhost:${PORT}`);
 });

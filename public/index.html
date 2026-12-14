@@ -42,6 +42,7 @@
 
         <!-- MENÜ LİNKLERİ (data-target ile aşağıdaki section id'leri eşleşir) -->
         <ul>
+            <li class="admin-only"><a href="#" class="nav-link" data-target="users-section">🔐 Personel Yönetimi</a></li>            
             <li><a href="#" class="nav-link active" data-target="dashboard-section">📊 Ana Sayfa (Özet)</a></li>
             <li><a href="#" class="nav-link" data-target="products-section">📦 Ürünler & Stok</a></li>
             <li><a href="#" class="nav-link" data-target="customers-section">👥 Müşteriler (Cari)</a></li>
@@ -198,6 +199,37 @@
                 </table>
             </div>
         </section>
+        <!-- 5. SAYFA: PERSONEL / KULLANICI YÖNETİMİ (SADECE ADMİN) -->
+     <section id="users-section" class="page-section">
+         <div class="panel">
+             <h2>Yeni Personel / Yönetici Hesabı Oluştur</h2>
+             <form id="user-form">
+                 <input type="text" id="user-fullname" placeholder="Ad Soyad (Örn: Ahmet Yılmaz)" required>
+                 <input type="text" id="user-username" placeholder="Kullanıcı Adı (Örn: ahmet)" required>
+                 <input type="password" id="user-password" placeholder="Giriş Şifresi" required>
+                 <select id="user-role" required>
+                     <option value="Staff">Satış Personeli (Staff)</option>
+                     <option value="Admin">Tam Yetkili Yönetici (Admin)</option>
+                 </select>
+                 <button type="submit" class="btn-primary">Hesap Oluştur</button>
+             </form>
+         </div>
+
+         <div class="panel">
+             <h2>Sistemdeki Kayıtlı Kullanıcılar</h2>
+             <table>
+                 <thead>
+                     <tr>
+                         <th>Ad Soyad</th>
+                         <th>Kullanıcı Adı</th>
+                         <th>Yetki Rolü</th>
+                         <th>İşlem</th>
+                     </tr>
+                 </thead>
+                 <tbody id="user-list"></tbody>
+             </table>
+         </div>
+     </section>
     </div>
 
 <!-- STOK & FİYAT GÜNCELLEME AÇILIR PENCERESİ (MODAL) -->
