@@ -1,18 +1,23 @@
 // =========================================================================
 // 1. OTURUM VE ROL KONTROLÜ (GÜVENLİK DUVARI)
 // =========================================================================
+// Tarayıcı hafızasından giriş yapmış kullanıcı bilgisini okuyoruz
 const currentUser = JSON.parse(localStorage.getItem('erp_user'));
 
+// Kullanıcı giriş yapmamışsa ana sayfayı göstermeden giriş ekranına yönlendir
 if (!currentUser) {
     window.location.href = '/login.html';
 }
 
+// Sayfadaki tüm HTML etiketleri tarayıcıya yüklendiğinde çalışacak başlangıç ayarları
 window.addEventListener('DOMContentLoaded', () => {
     const headerTitle = document.querySelector('header h1');
     if (currentUser) {
+        // Başlığın hemen altına aktif kullanıcının adını ve yetki rolünü yazdır
         headerTitle.insertAdjacentHTML('afterend', `<p style="color:#94a3b8; font-size:14px; margin-top:5px;">Aktif Kullanıcı: <strong>${currentUser.fullName}</strong> (Yetki: ${currentUser.role})</p>`);
 
-        // ROL BAZLI YETKİLENDİRME: Admin değilse 'admin-only' olan menü ve formları gizle
+        // ROL BAZLI YETKİLENDİRME (RBAC):
+        // Eğer kullanıcı 'Admin' değilse, HTML'de 'admin-only' sınıfına sahip tüm menü ve formları gizle
         if (currentUser.role !== 'Admin') {
             document.querySelectorAll('.admin-only').forEach(el => {
                 el.style.display = 'none';
@@ -20,6 +25,7 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Çıkış Yap butonuna basıldığında oturum kartını sil ve giriş ekranına at
     document.getElementById('logout-btn').addEventListener('click', (e) => {
         e.preventDefault();
         localStorage.removeItem('erp_user');
@@ -30,29 +36,31 @@ window.addEventListener('DOMContentLoaded', () => {
 // =========================================================================
 // 2. VERİ DEPOSU VE SUNUCUDAN VERİ ÇEKME
 // =========================================================================
+// SQLite veritabanından gelen tabloları tarayıcı hafızasında tutacak diziler (Arrays)
 let products = [];
 let customers = [];
 let orders = [];
-let users = []; // Veritabanından gelecek sistem kullanıcıları
+let users = [];
 
+// Sunucudaki /api/data adresine HTTP GET isteği atarak güncel verileri çeken asenkron fonksiyon
 async function loadFromServer() {
     try {
         const response = await fetch('/api/data');
-        const data = await response.json();
+        const data = await response.json(); // Gelen metin verisini JavaScript nesnesine çevir
         
         products = data.products || [];
         customers = data.customers || [];
         orders = data.orders || [];
         users = data.users || [];
         
-        updateUI();
+        updateUI(); // Veriler geldikten sonra tüm ekranı yeniden çiz
     } catch (error) {
         console.error("Sunucudan veri çekilirken hata oluştu:", error);
     }
 }
 
 // =========================================================================
-// 3. MENÜ VE SAYFA GEÇİŞ MANTIĞI (SPA)
+// 3. MENÜ VE SAYFA GEÇİŞ MANTIĞI (SPA - Single Page Application)
 // =========================================================================
 const navLinks = document.querySelectorAll('.nav-link');
 const pageSections = document.querySelectorAll('.page-section');
@@ -60,14 +68,17 @@ const pageTitle = document.getElementById('page-title');
 
 navLinks.forEach(link => {
     link.addEventListener('click', function(e) {
-        e.preventDefault();
+        e.preventDefault(); // Linkin sayfayı yenilemesini engelle
         if (this.id === 'logout-btn') return;
 
+        // Tüm menü linklerinden 'active' vurgusunu kaldır, tıklanana ekle
         navLinks.forEach(l => l.classList.remove('active'));
         this.classList.add('active');
 
+        // Üstteki ana başlığı tıklanan menünün ismiyle güncelle
         pageTitle.textContent = this.textContent;
 
+        // Sadece tıklanan linkin 'data-target' özelliğindeki bölümü göster, diğerlerini gizle
         const targetId = this.getAttribute('data-target');
         pageSections.forEach(section => {
             section.classList.remove('active');
@@ -78,10 +89,11 @@ navLinks.forEach(link => {
     });
 });
 
+// Sayfa ilk açıldığında sunucudan verileri yükle
 loadFromServer();
 
 // =========================================================================
-// 4. CANLI ARAMA OLAYLARI
+// 4. CANLI ARAMA OLAYLARI (INPUT EVENT)
 // =========================================================================
 document.getElementById('search-product').addEventListener('input', () => updateUI());
 document.getElementById('search-customer').addEventListener('input', () => updateUI());
@@ -89,7 +101,7 @@ document.getElementById('search-customer').addEventListener('input', () => updat
 // =========================================================================
 // 5. ÜRÜN, MÜŞTERİ, SİPARİŞ VE PERSONEL İŞLEMLERİ (CRUD)
 // =========================================================================
-// ÜRÜN EKLEME
+// ÜRÜN EKLEME (HTTP POST)
 document.getElementById('product-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const name = document.getElementById('product-name').value;
@@ -106,14 +118,14 @@ document.getElementById('product-form').addEventListener('submit', async functio
     await loadFromServer();
 });
 
-// ÜRÜN SİLME
+// ÜRÜN SİLME (HTTP DELETE)
 async function deleteProduct(id) {
     if (!confirm("Bu ürünü kalıcı olarak silmek istediğinize emin misiniz?")) return;
     await fetch(`/api/products/${id}`, { method: 'DELETE' });
     await loadFromServer();
 }
 
-// ÜRÜN STOK & FİYAT GÜNCELLEME (MODAL)
+// ÜRÜN STOK & FİYAT GÜNCELLEME (MODAL + HTTP PUT)
 function openEditModal(id) {
     const product = products.find(p => p.id === id);
     if (!product) return;
@@ -145,7 +157,7 @@ document.getElementById('edit-product-form').addEventListener('submit', async fu
     await loadFromServer();
 });
 
-// MÜŞTERİ EKLEME
+// MÜŞTERİ EKLEME (HTTP POST)
 document.getElementById('customer-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const name = document.getElementById('customer-name').value;
@@ -161,7 +173,7 @@ document.getElementById('customer-form').addEventListener('submit', async functi
     await loadFromServer();
 });
 
-// SİPARİŞ OLUŞTURMA
+// SİPARİŞ OLUŞTURMA (HTTP POST)
 document.getElementById('order-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const customerId = parseInt(document.getElementById('order-customer').value);
@@ -184,7 +196,29 @@ document.getElementById('order-form').addEventListener('submit', async function(
     await loadFromServer();
 });
 
-// YENİ PERSONEL / KULLANICI EKLEME
+// YENİ EKLENEN FONKSİYON: SİPARİŞ İPTALİ VE STOK İADESİ (HTTP DELETE)
+async function cancelOrder(orderId) {
+    // Kullanıcıya işlemin sonuçlarını açıklayan net bir onay penceresi gösteriyoruz
+    if (!confirm("Bu siparişi iptal etmek istediğinize emin misiniz?\n(Satılan ürün adedi stoğa geri eklenecek ve tutar müşteri bakiyesinden düşülecektir.)")) {
+        return; // Kullanıcı 'İptal' derse fonksiyondan çık, hiçbir şey yapma
+    }
+
+    // Sunucudaki /api/orders/:id uç noktasına DELETE isteği gönderiyoruz
+    const response = await fetch(`/api/orders/${orderId}`, {
+        method: 'DELETE'
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+        alert(result.error || "Sipariş iptal edilirken bir hata oluştu!");
+        return;
+    }
+
+    // Veritabanında stoklar geri yüklendiği için tüm ekranı (Dashboard, Ürünler, Müşteriler, Siparişler) yeniliyoruz
+    await loadFromServer();
+}
+
+// YENİ PERSONEL / KULLANICI EKLEME (HTTP POST)
 document.getElementById('user-form').addEventListener('submit', async function(e) {
     e.preventDefault();
     const fullName = document.getElementById('user-fullname').value;
@@ -208,9 +242,8 @@ document.getElementById('user-form').addEventListener('submit', async function(e
     await loadFromServer();
 });
 
-// KULLANICI SİLME
+// KULLANICI SİLME (HTTP DELETE)
 async function deleteUser(id) {
-    // Yöneticinin yanlışlıkla kendi aktif hesabını silmesini engelliyoruz!
     if (currentUser && currentUser.id === id) {
         alert("Kendi aktif yönetici hesabınızı silemezsiniz!");
         return;
@@ -278,7 +311,7 @@ function printInvoice(orderId) {
 }
 
 // =========================================================================
-// 7. TÜM EKRANI GÜNCELLEME
+// 7. TÜM EKRANI GÜNCELLEME (DOM MANİPÜLASYONU)
 // =========================================================================
 function updateUI() {
     const productList = document.getElementById('product-list');
@@ -292,6 +325,7 @@ function updateUI() {
     const productQuery = document.getElementById('search-product').value.toLowerCase();
     const customerQuery = document.getElementById('search-customer').value.toLowerCase();
 
+    // Tabloları eski HTML satırlarından temizle
     productList.innerHTML = '';
     criticalStockList.innerHTML = '';
     customerList.innerHTML = '';
@@ -300,7 +334,7 @@ function updateUI() {
     orderProductSelect.innerHTML = '<option value="">Ürün Seçiniz...</option>';
     orderCustomerSelect.innerHTML = '<option value="">Müşteri Seçiniz...</option>';
 
-    // A. ÜRÜNLER
+    // A. ÜRÜNLER TABLOSU
     products.forEach(p => {
         const isCritical = p.stock < 5;
         const badge = isCritical ? '<span class="badge-low">Kritik Stok</span>' : '<span class="badge-ok">Stokta Var</span>';
@@ -329,7 +363,7 @@ function updateUI() {
         }
     });
 
-    // B. MÜŞTERİLER
+    // B. MÜŞTERİLER TABLOSU
     customers.forEach(c => {
         orderCustomerSelect.innerHTML += `<option value="${c.id}">${c.name}</option>`;
         if (c.name.toLowerCase().includes(customerQuery) || c.phone.includes(customerQuery)) {
@@ -343,10 +377,16 @@ function updateUI() {
         }
     });
 
-    // C. SİPARİŞLER
+    // C. SİPARİŞLER TABLOSU (Fatura Yazdır + Admin için İptal Et Butonu)
     let totalRevenue = 0;
     orders.forEach(o => {
         totalRevenue += o.totalPrice;
+
+        // YETKİ KONTROLÜ: Sadece 'Admin' rolündeki kullanıcı sipariş iptal edebilir
+        const cancelBtnHtml = (currentUser && currentUser.role === 'Admin')
+            ? `<button class="btn-delete" style="margin-left:6px;" onclick="cancelOrder(${o.id})">İptal Et</button>`
+            : '';
+
         orderList.innerHTML += `
             <tr>
                 <td>#${o.id}</td>
@@ -354,12 +394,15 @@ function updateUI() {
                 <td>${o.productName}</td>
                 <td>${o.quantity} adet</td>
                 <td><strong>${o.totalPrice} ₺</strong></td>
-                <td><button class="btn-print" onclick="printInvoice(${o.id})">Fatura Yazdır</button></td>
+                <td>
+                    <button class="btn-print" onclick="printInvoice(${o.id})">Fatura Yazdır</button>
+                    ${cancelBtnHtml}
+                </td>
             </tr>
         `;
     });
 
-    // D. PERSONEL / KULLANICI LİSTESİ (Sadece Admin sekmesinde görünür)
+    // D. PERSONEL / KULLANICI TABLOSU
     if (userList) {
         users.forEach(u => {
             const roleBadge = u.role === 'Admin'
@@ -377,7 +420,7 @@ function updateUI() {
         });
     }
 
-    // E. ÖZET KARTLARI
+    // E. ANA SAYFA ÖZET KARTLARI
     document.getElementById('total-products').textContent = products.length;
     document.getElementById('total-customers').textContent = customers.length;
     document.getElementById('total-orders').textContent = orders.length;

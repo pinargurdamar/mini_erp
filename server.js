@@ -200,6 +200,42 @@ app.post('/api/orders', (req, res) => {
     });
 });
 
+
+// =========================================================================
+// H. SİPARİŞ İPTALİ VE OTOMATİK STOK / CARİ İADESİ (HTTP DELETE)
+// =========================================================================
+// ':id' URL üzerinden gelen iptal edilecek sipariş numarasıdır (Örn: /api/orders/4)
+app.delete('/api/orders/:id', (req, res) => {
+    const orderId = req.params.id; // URL'deki sipariş ID'sini yakalıyoruz
+
+    // 1. AŞAMA: Siparişi silmeden önce detaylarını (hangi ürün, kaç adet, hangi müşteri, kaç TL) öğrenmeliyiz.
+    // Çünkü sildikten sonra bu bilgilere ulaşamayız!
+    db.get('SELECT * FROM orders WHERE id = ?', [orderId], (err, order) => {
+        if (err) return res.status(500).json({ error: err.message });
+        if (!order) return res.status(404).json({ error: 'İptal edilecek sipariş bulunamadı!' });
+
+        // 2. AŞAMA: Satılan adedi ürünün stoğuna geri ekle (Stok İadesi)
+        // Dikkat: Sipariş tablosunda ürünün adını (productName) tuttuğumuz için WHERE name = ? ile eşleştiriyoruz.
+        db.run('UPDATE products SET stock = stock + ? WHERE name = ?', [order.quantity, order.productName], (err) => {
+            if (err) console.error('Stok iade hatası:', err.message);
+        });
+
+        // 3. AŞAMA: Sipariş tutarını müşterinin toplam harcamasından geri düş (Cari İadesi)
+        // SQL 'MAX(0, totalSpent - ?)' fonksiyonu: Olur da bir hata olursa bakiyenin 0'ın altına (-50 TL gibi) düşmesini engeller!
+        db.run('UPDATE customers SET totalSpent = MAX(0, totalSpent - ?) WHERE name = ?', [order.totalPrice, order.customerName], (err) => {
+            if (err) console.error('Müşteri bakiye iade hatası:', err.message);
+        });
+
+        // 4. AŞAMA: Artık stok ve müşteri bakiyesi düzeltildiğine göre siparişi tablodan silebiliriz
+        db.run('DELETE FROM orders WHERE id = ?', [orderId], function(err) {
+            if (err) return res.status(500).json({ error: err.message });
+            
+            // Frontend'e işlemin başarıyla tamamlandığını bildiriyoruz
+            res.json({ success: true, message: 'Sipariş iptal edildi, stok ve müşteri bakiyesi geri yüklendi.' });
+        });
+    });
+});
+
 app.listen(PORT, () => {
     console.log(`Sunucu çalışıyor! Tarayıcıdan açmak için: http://localhost:${PORT}`);
 });
