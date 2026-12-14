@@ -1,6 +1,6 @@
 // Gerekli kütüphaneleri projemize dahil ediyoruz
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose(); // SQLite veritabanı motoru (.verbose() hata ayıklamayı kolaylaştırır)
+const sqlite3 = require('./.gitignore/node_modules/node_modules/sqlite3/lib/sqlite3').verbose(); // SQLite veritabanı motoru (.verbose() hata ayıklamayı kolaylaştırır)
 const path = require('path');
 
 const app = express();
@@ -157,6 +157,28 @@ app.post('/api/orders', (req, res) => {
                 res.json({ success: true, orderId: this.lastID });
             });
         });
+    });
+});
+
+
+// 7. MEVCUT ÜRÜNE STOK EKLEME VEYA FİYAT GÜNCELLEME (HTTP PUT METODU)
+// ':id' kısmı URL'den gelen ürün kimliğidir (Örn: /api/products/3)
+app.put('/api/products/:id', (req, res) => {
+    const productId = req.params.id; // URL'deki ürün ID'sini yakalıyoruz
+    const { addedStock, newPrice } = req.body; // Tarayıcıdan gönderilen eklenecek stok ve yeni fiyat bilgisi
+
+    // SQL UPDATE sorgusu:
+    // 'stock = stock + ?' mevcut stoğun üzerine yeni gelen adedi ekler.
+    // 'price = ?' birim fiyatı yeni girilen değerle değiştirir.
+    // 'WHERE id = ?' SADECE bu ID'ye sahip ürünün güncellenmesini sağlar (Bunu unutursak tüm ürünler güncellenir!)
+    const sql = 'UPDATE products SET stock = stock + ?, price = ? WHERE id = ?';
+
+    db.run(sql, [addedStock, newPrice, productId], function(err) {
+        if (err) {
+            return res.status(500).json({ error: err.message });
+        }
+        // this.changes: Veritabanında kaç satırın etkilendiğini gösterir (1 ise başarılıdır)
+        res.json({ success: true, updatedRows: this.changes });
     });
 });
 

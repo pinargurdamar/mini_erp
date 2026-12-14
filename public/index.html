@@ -200,6 +200,30 @@
         </section>
     </div>
 
+<!-- STOK & FİYAT GÜNCELLEME AÇILIR PENCERESİ (MODAL) -->
+    <div id="edit-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h2 id="modal-product-title">Ürün Güncelle</h2>
+            <p class="modal-subtitle">Mevcut stoğa ekleme yapabilir veya fiyatı değiştirebilirsiniz.</p>
+            
+            <form id="edit-product-form" style="flex-direction: column;">
+                <!-- Hangi ürünü güncellediğimizi hatırlamak için gizli (hidden) bir input kullanıyoruz -->
+                <input type="hidden" id="edit-product-id">
+                
+                <label class="input-label">Eklenecek Yeni Stok Adedi (Stok eklemeyecekseniz 0 yazın):</label>
+                <input type="number" id="edit-added-stock" value="0" min="0" required>
+                
+                <label class="input-label">Güncel Birim Satış Fiyatı (₺):</label>
+                <input type="number" id="edit-new-price" min="1" required>
+                
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button type="submit" class="btn-primary" style="flex: 1;">Değişiklikleri Kaydet</button>
+                    <button type="button" onclick="closeEditModal()" class="btn-cancel" style="flex: 1;">İptal</button>
+                </div>
+            </form>
+        </div>
+    </div>    
+
     <script src="app.js"></script>
 </body>
 </html>
